@@ -1,0 +1,6 @@
+/*
+  No Tailwind here on purpose: the MONTARA experience/house/refinement
+  stylesheets (loaded as static files from /assets in app/layout.tsx)
+  already ship their own reset and design system. Tailwind's preflight
+  would fight those rules instead of complementing them.
+*/

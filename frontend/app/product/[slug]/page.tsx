@@ -11,23 +11,26 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
+
+  // The DB-backed catalog takes priority — it's where a migrated product's
+  // current (admin-editable) name/price/image actually live now. Only fall
+  // back to the hardcoded catalog's own copy if nothing matches in the DB.
+  const adminProduct = await fetchAdminProductBySlug(slug);
+  if (adminProduct) return { title: `${adminProduct.nameZh || adminProduct.name} — MONTARA` };
+
   const p = findProduct(slug);
   if (p) return { title: `${p.zh} — MONTARA`, description: `${p.en} · MONTARA 系列體驗預覽。` };
-
-  // Not in the hardcoded catalog — it may be an admin-created product
-  // (backend-managed, created after this build; see lib/adminCatalog.ts).
-  const adminProduct = await fetchAdminProductBySlug(slug);
-  if (adminProduct) return { title: `${adminProduct.name} — MONTARA` };
   return {};
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const product = findProduct(slug);
-  if (product) return <ProductDossier product={product} />;
 
   const adminProduct = await fetchAdminProductBySlug(slug);
-  if (!adminProduct) notFound();
+  if (adminProduct) return <AdminProductDossier product={adminProduct} />;
 
-  return <AdminProductDossier product={adminProduct} />;
+  const product = findProduct(slug);
+  if (!product) notFound();
+
+  return <ProductDossier product={product} />;
 }

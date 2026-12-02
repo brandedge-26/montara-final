@@ -11,6 +11,12 @@ export type FeaturedPlacement = "none" | "trending" | "new-arrival";
 export interface AdminCatalogProduct {
   _id: string;
   name: string;
+  // Only set on products migrated from the old hardcoded catalog (see
+  // backend/src/scripts/importStaticCatalog.js) — empty string otherwise,
+  // which `adminProductName` below treats as "fall back to `name`".
+  nameZh?: string;
+  nameJa?: string;
+  nameKo?: string;
   slug: string;
   category: string;
   price: number;
@@ -24,6 +30,15 @@ export interface AdminCatalogProduct {
   stock: number;
   sku: string;
   createdAt: string;
+}
+
+// Resolves a product's display name for the given language, falling back to
+// the (always-present) English `name` when no translation was migrated in.
+export function adminProductName(p: AdminCatalogProduct, lang: "zh" | "en" | "ja" | "ko"): string {
+  if (lang === "zh" && p.nameZh) return p.nameZh;
+  if (lang === "ja" && p.nameJa) return p.nameJa;
+  if (lang === "ko" && p.nameKo) return p.nameKo;
+  return p.name;
 }
 
 // An uploaded image comes back as "/uploads/<file>", relative to the

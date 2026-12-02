@@ -34,3 +34,9 @@ next-env.d.ts
 # imported or read by any of the three deployed apps at runtime. Delete this
 # line if you want it tracked anyway.
 /Montara-Gallery-Source/
+
+# Source photos already uploaded to Cloudinary by
+# backend/src/scripts/importProductPhotos.js — the running app reads the
+# Cloudinary URLs, not these local files (79MB, not worth tracking). Delete
+# this line if you want them tracked anyway (e.g. as a backup).
+/E-commerce products pictures/

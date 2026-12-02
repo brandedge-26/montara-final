@@ -23,6 +23,13 @@ export const FEATURED_OPTIONS = ["none", "trending", "new-arrival"];
 const productSchema = new Schema(
   {
     name: { type: String, required: [true, "Name is required"], trim: true },
+    // Optional — only set on products migrated from the storefront's old
+    // hardcoded multi-language catalog. The admin form only collects an
+    // English name, so these stay empty (falling back to `name`) for any
+    // product created directly through the admin panel.
+    nameZh: { type: String, trim: true, default: "" },
+    nameJa: { type: String, trim: true, default: "" },
+    nameKo: { type: String, trim: true, default: "" },
     slug: {
       type: String,
       required: true,
@@ -59,6 +66,10 @@ const productSchema = new Schema(
     featured: { type: String, enum: FEATURED_OPTIONS, default: "none" },
     stock: { type: Number, default: 0, min: [0, "Stock can't be negative"] },
     sku: { type: String, required: true, unique: true },
+    // The numeric id this product had in the old hardcoded catalog, kept
+    // only as a migration audit trail / re-run guard — nothing reads it at
+    // request time. Absent on every product created through the admin panel.
+    legacyId: { type: Number, unique: true, sparse: true },
   },
   { timestamps: true, collection: "products" },
 );

@@ -39,7 +39,7 @@ export function ShopView({ category }: { category: string }) {
     setSort((params.get("sort") as ShopSort) || "curated");
   }, [category]);
 
-  const list = useMemo(() => filterAndSortProducts(category, format, weight, query, sort), [category, format, weight, query, sort]);
+  const rawList = useMemo(() => filterAndSortProducts(category, format, weight, query, sort), [category, format, weight, query, sort]);
 
   // The admin-managed catalog (backend) is a separate, additive pool of
   // products alongside the hardcoded one above — fetched client-side since
@@ -56,6 +56,13 @@ export function ShopView({ category }: { category: string }) {
       cancelled = true;
     };
   }, [category]);
+
+  // Products migrated from the hardcoded catalog into the DB (see
+  // backend/src/scripts/importStaticCatalog.js) reuse the exact same slug —
+  // drop the hardcoded copy once a DB-backed one with that slug exists, so
+  // admin edits/deletes actually show up instead of a stale duplicate card.
+  const adminSlugs = useMemo(() => new Set(adminProducts.map((p) => p.slug)), [adminProducts]);
+  const list = useMemo(() => rawList.filter((p) => !adminSlugs.has(p.slug)), [rawList, adminSlugs]);
 
   const filteredAdminProducts = (
     query.trim() ? adminProducts.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase())) : adminProducts

@@ -26,6 +26,10 @@ export interface Ritual {
   id: string;
   name: string;
   ids: number[];
+  // Admin-catalog objects in this ritual — a full snapshot each (same
+  // reasoning as AdminBagItem: no numeric id to look one back up by), so
+  // loading a saved ritual never needs a re-fetch.
+  adminItems?: CommerceItem[];
 }
 
 interface PersistedState {
@@ -35,6 +39,7 @@ interface PersistedState {
   bag: BagItem[];
   adminBag: AdminBagItem[];
   builder: number[];
+  builderAdmin: CommerceItem[];
   rituals: Ritual[];
   recent: number[];
   compare: number[];
@@ -50,6 +55,7 @@ const DEFAULT_STATE: PersistedState = {
   bag: [],
   adminBag: [],
   builder: [],
+  builderAdmin: [],
   rituals: [],
   recent: [],
   compare: [],
@@ -84,6 +90,7 @@ interface AppContextValue {
   bag: BagItem[];
   adminBag: AdminBagItem[];
   builder: number[];
+  builderAdmin: CommerceItem[];
   rituals: Ritual[];
   recent: number[];
   compare: number[];
@@ -114,6 +121,8 @@ interface AppContextValue {
   clearAdminBag: () => void;
   addBuilder: (id: number) => boolean;
   removeBuilder: (id: number) => void;
+  addBuilderAdmin: (item: CommerceItem) => boolean;
+  removeBuilderAdmin: (productHref: string) => void;
   saveRitual: (name: string) => void;
   loadRitual: (id: string) => void;
   deleteRitual: (id: string) => void;
@@ -151,8 +160,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         (x) => x?.productHref && x?.name && x?.image && x?.price && Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 99,
       ),
       builder: readStorage<number[]>("builder", []).filter((id) => findProduct(id)),
+      builderAdmin: readStorage<CommerceItem[]>("builderAdmin", []).filter(
+        (x) => x?.productHref && x?.name && x?.image && x?.price,
+      ),
       rituals: readStorage<Ritual[]>("rituals", []).filter(
-        (r) => typeof r.id === "string" && typeof r.name === "string" && Array.isArray(r.ids),
+        (r) =>
+          typeof r.id === "string" &&
+          typeof r.name === "string" &&
+          Array.isArray(r.ids) &&
+          (r.adminItems === undefined || Array.isArray(r.adminItems)),
       ),
       recent: readStorage<number[]>("recent", []).filter((id) => findProduct(id)),
       compare: readStorage<number[]>("compare", [])
@@ -172,6 +188,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     writeStorage("bag", state.bag);
     writeStorage("adminBag", state.adminBag);
     writeStorage("builder", state.builder);
+    writeStorage("builderAdmin", state.builderAdmin);
     writeStorage("rituals", state.rituals);
     writeStorage("recent", state.recent);
     writeStorage("compare", state.compare);
@@ -323,7 +340,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           showToast(t("這件物件已在你的儀式中。", "This object is already in your ritual."));
           return s;
         }
-        if (s.builder.length >= 4) {
+        if (s.builder.length + s.builderAdmin.length >= 4) {
           showToast(t("一份儀式最多四件物件。", "Compose a ritual with up to four objects."));
           return s;
         }
@@ -340,15 +357,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, builder: s.builder.filter((x) => x !== id) }));
   }, []);
 
+  // Same as addBuilder/removeBuilder above, for an admin-catalog object —
+  // see AdminBagItem's own comment for why this stores a full snapshot
+  // rather than an id to look up.
+  const addBuilderAdmin = useCallback(
+    (item: CommerceItem): boolean => {
+      let added = false;
+      setState((s) => {
+        if (s.builderAdmin.some((x) => x.productHref === item.productHref)) {
+          showToast(t("這件物件已在你的儀式中。", "This object is already in your ritual."));
+          return s;
+        }
+        if (s.builder.length + s.builderAdmin.length >= 4) {
+          showToast(t("一份儀式最多四件物件。", "Compose a ritual with up to four objects."));
+          return s;
+        }
+        added = true;
+        return { ...s, builderAdmin: [...s.builderAdmin, item] };
+      });
+      if (added) showToast(t("已加入我的儀式", "Added to your ritual"));
+      return added;
+    },
+    [showToast, t],
+  );
+
+  const removeBuilderAdmin = useCallback((productHref: string) => {
+    setState((s) => ({ ...s, builderAdmin: s.builderAdmin.filter((x) => x.productHref !== productHref) }));
+  }, []);
+
   const saveRitual = useCallback(
     (name: string) => {
       setState((s) => {
-        if (!s.builder.length) {
+        if (!s.builder.length && !s.builderAdmin.length) {
           showToast(t("先選擇一件物件。", "Choose an object first."));
           return s;
         }
         const title = name.trim() || t("我的礦物儀式", "My mineral ritual");
-        return { ...s, rituals: [...s.rituals, { id: "ritual-" + Date.now(), name: title, ids: [...s.builder] }] };
+        return {
+          ...s,
+          rituals: [
+            ...s.rituals,
+            { id: "ritual-" + Date.now(), name: title, ids: [...s.builder], adminItems: [...s.builderAdmin] },
+          ],
+        };
       });
       showToast(t("儀式已保留在此瀏覽器。", "Your ritual is saved in this browser."));
     },
@@ -359,7 +410,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setState((s) => {
       const r = s.rituals.find((r) => r.id === id);
       if (!r) return s;
-      return { ...s, builder: [...r.ids] };
+      return { ...s, builder: [...r.ids], builderAdmin: [...(r.adminItems ?? [])] };
     });
   }, []);
 
@@ -376,7 +427,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearAll = useCallback(() => {
-    setState((s) => ({ ...s, saved: [], bag: [], adminBag: [], builder: [], rituals: [], recent: [], compare: [] }));
+    setState((s) => ({
+      ...s,
+      saved: [],
+      bag: [],
+      adminBag: [],
+      builder: [],
+      builderAdmin: [],
+      rituals: [],
+      recent: [],
+      compare: [],
+    }));
   }, []);
 
   const bagCount = useMemo(
@@ -411,6 +472,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearAdminBag,
       addBuilder,
       removeBuilder,
+      addBuilderAdmin,
+      removeBuilderAdmin,
       saveRitual,
       loadRitual,
       deleteRitual,
@@ -444,6 +507,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       clearAdminBag,
       addBuilder,
       removeBuilder,
+      addBuilderAdmin,
+      removeBuilderAdmin,
       saveRitual,
       loadRitual,
       deleteRitual,

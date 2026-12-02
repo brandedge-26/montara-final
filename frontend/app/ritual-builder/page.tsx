@@ -4,17 +4,46 @@ import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 import { useApp } from "@/lib/state/AppContext";
 import { collections, collectionProducts, findProduct, type Product } from "@/lib/data/products";
+import { fetchAdminProducts, type AdminCatalogProduct } from "@/lib/adminCatalog";
 import { PageTop } from "@/components/PageTop";
 import { ProductImage } from "@/components/ProductImage";
 import { ProductGrid } from "@/components/ProductCard";
+import { AdminProductCard } from "@/components/AdminProductCard";
 import { Icon } from "@/components/Icons";
 
 const BUILDER_COLLECTIONS = collections.filter((c) => c.id !== "professional");
 
 export default function RitualBuilderPage() {
-  const { t, l, name, builder, addBuilder, removeBuilder, saveRitual, addBag, openOverlay, copyText } = useApp();
+  const {
+    t,
+    l,
+    name,
+    builder,
+    addBuilder,
+    removeBuilder,
+    builderAdmin,
+    removeBuilderAdmin,
+    saveRitual,
+    addBag,
+    addAdminBag,
+    openOverlay,
+    copyText,
+  } = useApp();
   const [filter, setFilter] = useState("bath");
   const [ritualName, setRitualName] = useState("");
+
+  // The admin-managed catalog is a separate, additive pool of products —
+  // same fetch-by-category + static/DB dedupe pattern as ShopView.
+  const [adminProducts, setAdminProducts] = useState<AdminCatalogProduct[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetchAdminProducts(filter).then((products) => {
+      if (!cancelled) setAdminProducts(products);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [filter]);
 
   useEffect(() => {
     // One-time read of ?items= on mount, mirroring the original site's
@@ -36,11 +65,14 @@ export default function RitualBuilderPage() {
   }, []);
 
   const builderProducts = builder.map((id) => findProduct(id)).filter((p): p is Product => Boolean(p));
-  const libraryProducts = collectionProducts(filter).filter((p) => !p.professional);
+  const adminSlugs = new Set(adminProducts.map((p) => p.slug));
+  const libraryProducts = collectionProducts(filter).filter((p) => !p.professional && !adminSlugs.has(p.slug));
+  const totalCount = builderProducts.length + builderAdmin.length;
 
   const addSelectionToBag = () => {
-    if (!builder.length) return;
+    if (!totalCount) return;
     builder.forEach((id) => addBag(id));
+    builderAdmin.forEach((item) => addAdminBag(item));
     openOverlay("bag");
   };
 
@@ -63,30 +95,51 @@ export default function RitualBuilderPage() {
           <div className="builder-stage-meta">
             <span>YOUR PERSONAL COMPOSITION</span>
             <span>
-              <b>{builder.length}</b> / 04 OBJECTS
+              <b>{totalCount}</b> / 04 OBJECTS
             </span>
           </div>
           <div className="builder-table">
             <div className="worktable-plane" />
-            {builderProducts.length ? (
-              builderProducts.map((p, i) => (
-                <div
-                  key={p.id}
-                  className="worktable-object"
-                  style={{ "--object-index": i, "--object-count": builderProducts.length } as CSSProperties}
-                >
-                  <ProductImage p={p} />
-                  <button
-                    type="button"
-                    className="icon-button"
-                    aria-label={t(`移除 ${name(p)}`, `Remove ${name(p)}`)}
-                    onClick={() => removeBuilder(p.id)}
+            {totalCount ? (
+              <>
+                {builderProducts.map((p, i) => (
+                  <div
+                    key={p.id}
+                    className="worktable-object"
+                    style={{ "--object-index": i, "--object-count": totalCount } as CSSProperties}
                   >
-                    <Icon id="close" />
-                  </button>
-                  <span>{name(p)}</span>
-                </div>
-              ))
+                    <ProductImage p={p} />
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label={t(`移除 ${name(p)}`, `Remove ${name(p)}`)}
+                      onClick={() => removeBuilder(p.id)}
+                    >
+                      <Icon id="close" />
+                    </button>
+                    <span>{name(p)}</span>
+                  </div>
+                ))}
+                {builderAdmin.map((item, i) => (
+                  <div
+                    key={item.productHref}
+                    className="worktable-object"
+                    style={{ "--object-index": builderProducts.length + i, "--object-count": totalCount } as CSSProperties}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={item.image} alt={item.name} />
+                    <button
+                      type="button"
+                      className="icon-button"
+                      aria-label={t(`移除 ${item.name}`, `Remove ${item.name}`)}
+                      onClick={() => removeBuilderAdmin(item.productHref)}
+                    >
+                      <Icon id="close" />
+                    </button>
+                    <span>{item.name}</span>
+                  </div>
+                ))}
+              </>
             ) : (
               <div className="worktable-empty">
                 <span className="empty-orbit" />
@@ -134,6 +187,9 @@ export default function RitualBuilderPage() {
           </div>
           <div className="builder-grid">
             <ProductGrid list={libraryProducts} builder compact />
+            {adminProducts.map((p) => (
+              <AdminProductCard key={p._id} p={p} builder compact />
+            ))}
           </div>
         </div>
       </section>

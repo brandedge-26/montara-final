@@ -7,14 +7,14 @@ import { useAuth } from "@/lib/state/AuthContext";
 import { useWishlist } from "@/lib/state/WishlistContext";
 import { collectionFor, collectionPath } from "@/lib/data/products";
 import { formatPrice } from "@/lib/commerce";
-import { fetchAdminProducts, resolveAdminProductImage, type AdminCatalogProduct } from "@/lib/adminCatalog";
+import { adminProductName, fetchAdminProducts, resolveAdminProductImage, type AdminCatalogProduct } from "@/lib/adminCatalog";
 import { Icon } from "../Icons";
 import { ReviewsSection } from "../reviews/ReviewsSection";
 import { AdminProductCard } from "../AdminProductCard";
 
 export function AdminProductDossier({ product }: { product: AdminCatalogProduct }) {
   const p = product;
-  const { t, l, addAdminBag, showToast } = useApp();
+  const { lang, t, l, addAdminBag, showToast } = useApp();
   const { user } = useAuth();
   const wishlist = useWishlist();
   const [quantity, setQuantity] = useState(1);
@@ -25,6 +25,7 @@ export function AdminProductDossier({ product }: { product: AdminCatalogProduct 
   const c = collectionFor(p.category);
   const outOfStock = p.stock <= 0;
   const gallery = [p.image, ...p.images];
+  const displayName = adminProductName(p, lang);
 
   // Reset the selected gallery image when navigating to a different
   // product, following React's "adjust state during render" recipe
@@ -72,7 +73,7 @@ export function AdminProductDossier({ product }: { product: AdminCatalogProduct 
           <div className="dossier-visual">
             <div className="dossier-image" id="dossier-image">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="product-main-image" src={resolveAdminProductImage(activeImage)} alt={p.name} />
+              <img className="product-main-image" src={resolveAdminProductImage(activeImage)} alt={displayName} />
             </div>
             {gallery.length > 1 && (
               <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
@@ -112,7 +113,7 @@ export function AdminProductDossier({ product }: { product: AdminCatalogProduct 
                 </span>
               )}
             </p>
-            <h1>{p.name}</h1>
+            <h1>{displayName}</h1>
             <p style={{ fontFamily: "var(--serif)", fontSize: 28, margin: "6px 0 18px", color: "var(--ink)" }}>
               {formatPrice(p.price)}
             </p>

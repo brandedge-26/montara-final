@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #262220;
+
+  /* MONTARA brand palette — shared with the storefront */
+  --color-ivory: #f6f1e9;
+  --color-sand: #e7d9c3;
+  --color-stone: #cbb79e;
+  --color-taupe: #8c7259;
+  --color-charcoal: #262220;
+  --color-blush: #e3c7bc;
+  --color-brass: #a9814a;
+  --color-crystal: #f1dccb;
+  --color-accent: #225355;
+}
+
+.dark {
+  --background: #1c1a18;
+  --foreground: #f6f1e9;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-grotesque: var(--font-bricolage);
+
+  --color-ivory: var(--color-ivory);
+  --color-sand: var(--color-sand);
+  --color-stone: var(--color-stone);
+  --color-taupe: var(--color-taupe);
+  --color-charcoal: var(--color-charcoal);
+  --color-blush: var(--color-blush);
+  --color-brass: var(--color-brass);
+  --color-crystal: var(--color-crystal);
+  --color-accent: var(--color-accent);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-bricolage), Arial, Helvetica, sans-serif;
+}

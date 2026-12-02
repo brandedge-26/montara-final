@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+/out/
+
+# Env files — real secrets live only in these, never commit them.
+# Each app's .env.example stays tracked as the template.
+.env
+.env.*
+!.env.example
+
+# Uploaded product images — not source, don't commit user uploads
+backend/public/uploads/*
+!backend/public/uploads/.gitkeep
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# OS/editor junk
+.DS_Store
+*.pem
+Thumbs.db
+
+# TypeScript build info
+*.tsbuildinfo
+next-env.d.ts
+
+# Reference-only original static site this project was converted from — not
+# imported or read by any of the three deployed apps at runtime. Delete this
+# line if you want it tracked anyway.
+/Montara-Gallery-Source/

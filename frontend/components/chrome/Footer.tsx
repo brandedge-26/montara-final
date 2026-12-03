@@ -148,9 +148,9 @@ export function Footer() {
           "선택 항목은 이 브라우저에 저장됩니다.",
         )}
       </p>
-      <div className="footer-word" aria-hidden="true">
+      {/* <div className="footer-word" aria-hidden="true">
         MONTARA
-      </div>
+      </div> */}
     </footer>
   );
 }

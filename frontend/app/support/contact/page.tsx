@@ -44,6 +44,12 @@ export default function SupportContactPage() {
                 "Prepare a note for customer service, collaborations, media or product questions. This preview creates a downloadable draft and does not send a message.",
               )}
             </p>
+            <dl className="dossier-facts">
+              <dt>{t("公司名稱", "Company")}</dt>
+              <dd>{t("聚鑫山珍科技有限公司", "NANYA MINERAL TECH CO., LTD.")}</dd>
+              <dt>{t("登記地址", "Registered address")}</dt>
+              <dd>No.5-3F, 99 Zhongqing Road, He&apos;anli, Xitun District, Taichung City 407, Taiwan ROC</dd>
+            </dl>
           </div>
           <form
             onSubmit={(e) => {

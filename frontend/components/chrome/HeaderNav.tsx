@@ -9,14 +9,8 @@ import { collections, collectionPath, sectors } from "@/lib/data/products";
 import { Icon } from "../Icons";
 
 function Wordmark() {
-  return (
-    <>
-      <span className="wordmark-text">
-        MONTARA<sup>™</sup>
-      </span>
-      <small>HIMALAYAN MINERAL WELLNESS</small>
-    </>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src="/logo.png" alt="MONTARA" style={{ height: 64, width: "auto", display: "block" }} />;
 }
 
 type MegaId = "shop" | "wellness" | "discover" | "business" | "";

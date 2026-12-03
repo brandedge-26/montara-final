@@ -90,10 +90,8 @@ export function Footer() {
       <div className="footer-columns">
         <div>
           <Link href="/" className="wordmark">
-            <span className="wordmark-text">
-              MONTARA<sup>™</sup>
-            </span>
-            <small>HIMALAYAN MINERAL WELLNESS</small>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="MONTARA" style={{ height: 64, width: "auto", display: "block" }} />
           </Link>
           <p className="footer-tag">
             For the body.
@@ -102,6 +100,16 @@ export function Footer() {
             <br />
             <em>For the everyday.</em>
           </p>
+          <h3 style={{ marginTop: 28 }}>{t("聯絡資訊", "Contact")}</h3>
+          <address style={{ fontStyle: "normal", fontSize: 13, lineHeight: 1.6, color: "#686868" }}>
+            {t("聚鑫山珍科技有限公司", "NANYA MINERAL TECH CO., LTD.")}
+            <br />
+            No.5-3F, 99 Zhongqing Road,
+            <br />
+            He&apos;anli, Xitun District,
+            <br />
+            Taichung City 407, Taiwan ROC
+          </address>
         </div>
         {columns.map(([heading, items]) => (
           <div key={heading}>

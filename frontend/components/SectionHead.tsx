@@ -12,7 +12,7 @@ export function SectionHead({
   label?: string;
 }) {
   return (
-    <div className="section-heading reveal">
+    <div className="section-heading">
       <div>
         <p className="eyebrow">{small}</p>
         <h2 dangerouslySetInnerHTML={{ __html: title }} />

@@ -47,9 +47,8 @@ export function Overlay() {
     >
       <header className="overlay-header">
         <Link href="/" className="wordmark" onClick={closeOverlay}>
-          <span className="wordmark-text">
-            MONTARA<sup>™</sup>
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="MONTARA" style={{ height: 40, width: "auto", display: "block" }} />
         </Link>
         <button type="button" className="icon-button" aria-label="Close panel" onClick={closeOverlay}>
           <Icon id="close" />

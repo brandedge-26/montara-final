@@ -39,7 +39,7 @@ export default function StoryPage() {
       </section>
       <section className="story-timeline section">
         {steps.map(([n, tag, titleZh, titleEn, descZh, descEn, image]) => (
-          <article key={n} className="story-step reveal">
+          <article key={n} className="story-step">
             <div>
               <span>{n}</span>
               <p className="eyebrow">{tag}</p>

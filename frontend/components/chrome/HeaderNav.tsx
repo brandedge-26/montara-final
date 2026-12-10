@@ -10,7 +10,7 @@ import { Icon } from "../Icons";
 
 function Wordmark() {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo.png" alt="MONTARA" style={{ height: 64, width: "auto", display: "block" }} />;
+  return <img src="/logo.png" alt="MONTARA" className="header-logo" />;
 }
 
 type MegaId = "shop" | "wellness" | "discover" | "business" | "";

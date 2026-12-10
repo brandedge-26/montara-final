@@ -9,7 +9,7 @@ export function LabTeaser() {
 
   return (
     <section className="section lab-section house-material-lab">
-      <div className="lab-copy reveal">
+      <div className="lab-copy">
         <p className="eyebrow">06 / THE MATERIAL ATELIER</p>
         <h2 dangerouslySetInnerHTML={{ __html: t("觸感與形態，<br>另一個維度。", "Material.<br>In <em>another dimension.</em>") }} />
         <p className="body-copy">

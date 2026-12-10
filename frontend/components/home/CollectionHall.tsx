@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/state/AppContext";
 import { collections, collectionPath, findProduct } from "@/lib/data/products";
+import { fetchAdminProducts, resolveAdminProductImage, type AdminCatalogProduct } from "@/lib/adminCatalog";
 import { Icon } from "../Icons";
 import { ArrowLink } from "../LinkButtons";
 import { NicheArchitecture } from "../NicheArchitecture";
@@ -22,8 +24,32 @@ const categoryCaptions: Record<string, { en: string; zh: string }> = {
   gift: { en: "Ritual boxes · Considered gestures", zh: "儀式禮盒・用心禮遇" },
 };
 
+// Picks a representative admin-catalog (DB-backed) product for a gallery
+// category — featured ones first, otherwise whichever comes back first.
+// "gift" isn't a real backend category (see PRODUCT_CATEGORIES), it's a
+// flag on products in other categories, same as the static catalog treats it.
+function pickForCategory(id: string, products: AdminCatalogProduct[]): AdminCatalogProduct | undefined {
+  const pool = id === "gift" ? products.filter((p) => p.isGiftEdit) : products.filter((p) => p.category === id);
+  if (!pool.length) return undefined;
+  return pool.find((p) => p.featured !== "none") ?? pool[0];
+}
+
 export function CollectionHall() {
   const { t, l } = useApp();
+
+  // The admin-managed catalog is fetched once and matched to each category
+  // below — it takes priority over the hardcoded concept image whenever a
+  // real, currently-stocked product exists for that collection.
+  const [adminProducts, setAdminProducts] = useState<AdminCatalogProduct[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetchAdminProducts().then((products) => {
+      if (!cancelled) setAdminProducts(products);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <section className="section house-collections" id="house-collections">
@@ -47,8 +73,9 @@ export function CollectionHall() {
       <div className="collection-hall">
         {rangeOrder.map((id, i) => {
           const c = collections.find((x) => x.id === id);
-          const p = findProduct(categoryObjects[id]);
-          if (!c || !p) return null;
+          const adminP = pickForCategory(id, adminProducts);
+          const p = adminP ? null : findProduct(categoryObjects[id]);
+          if (!c || (!adminP && !p)) return null;
           return (
             <Link key={id} href={collectionPath(id)} className="collection-vault" data-collection={id} tabIndex={0}>
               <div className="vault-stage">
@@ -58,7 +85,12 @@ export function CollectionHall() {
                   <small>MONTARA / {c.verb.toUpperCase()}</small>
                 </span>
                 <div className="vault-object">
-                  <ProductImage p={p} />
+                  {adminP ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={resolveAdminProductImage(adminP.image)} alt={adminP.name} loading="lazy" decoding="async" />
+                  ) : (
+                    <ProductImage p={p!} />
+                  )}
                 </div>
                 <div className="vault-floor-label">
                   <span>{l(c)}</span>

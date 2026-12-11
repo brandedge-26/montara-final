@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useApp } from "@/lib/state/AppContext";
-import { findProduct, collectionPath, productPath } from "@/lib/data/products";
+import { findProduct, collectionPath } from "@/lib/data/products";
+import { resolveAdminProductImage } from "@/lib/adminCatalog";
 import { Icon } from "../Icons";
 import { ButtonLink, ArrowLink } from "../LinkButtons";
 
@@ -12,7 +13,6 @@ interface Chapter {
   number: string;
   title: { zh: string; en: string; ja: string; ko: string };
   desc: { zh: string; en: string };
-  ids: number[];
   url: string;
   tag: string;
 }
@@ -23,7 +23,6 @@ const chapters: Chapter[] = [
     number: "01",
     title: { zh: "美妍與身體", en: "Care & beauty", ja: "ケア＆ビューティー", ko: "케어 & 뷰티" },
     desc: { zh: "沐浴、身體護理與 SPA 觸感。", en: "Bath, body care and the art of touch." },
-    ids: [28, 27, 34],
     url: collectionPath("bath"),
     tag: "THE ART OF SELF-CARE",
   },
@@ -32,7 +31,6 @@ const chapters: Chapter[] = [
     number: "02",
     title: { zh: "餐桌與料理", en: "The table", ja: "食卓と料理", ko: "테이블 & 요리" },
     desc: { zh: "從天然調味，到料理與分享。", en: "From considered ingredients to cooking and sharing." },
-    ids: [5, 11, 8],
     url: collectionPath("cooking"),
     tag: "A MORE CONSIDERED TABLE",
   },
@@ -41,7 +39,6 @@ const chapters: Chapter[] = [
     number: "03",
     title: { zh: "居家與禮遇", en: "Home & gifting", ja: "ホーム＆ギフト", ko: "홈 & 기프트" },
     desc: { zh: "居家擺飾、靜心片刻與精選禮盒。", en: "Objects for the home. Rituals to keep or give." },
-    ids: [41, 50, 42],
     url: "/gifts",
     tag: "THE ART OF EVERYDAY LIVING",
   },
@@ -50,14 +47,55 @@ const chapters: Chapter[] = [
     number: "04",
     title: { zh: "專業與空間", en: "Professional spaces", ja: "プロフェッショナル空間", ko: "프로페셔널 공간" },
     desc: { zh: "為飯店、SPA 與建築，構思完整體驗。", en: "Complete experiences for hospitality, spa and architecture." },
-    ids: [51, 52],
     url: "/business",
     tag: "FROM AN OBJECT TO A WHOLE SPACE",
   },
 ];
 
+// Real admin-catalog products standing in for three of the four chapters'
+// static concept showpieces, picked to actually match each chapter's theme
+// (the admin panel's own product photos, already background-removed).
+// "spaces" keeps its bespoke architectural visual below — it was never a
+// 3-product chapter to begin with.
+const CHAPTER_SHOWPIECES: Record<string, { slug: string; name: string; image: string }[]> = {
+  care: [
+    { slug: "mineral-body-polish", name: "Mineral Body Polish", image: "https://res.cloudinary.com/dxalawaqk/image/upload/v1796991994/montara/products/om57rcomza65igajhwvt.png" },
+    { slug: "full-body-massage-stone-set", name: "Full Body Massage Stone Set", image: "https://res.cloudinary.com/dxalawaqk/image/upload/v1796990625/montara/products/yuwrfn7stwfwcyir2qxf.png" },
+    { slug: "himalayan-salt-soap", name: "Himalayan Salt Soap", image: "https://res.cloudinary.com/dxalawaqk/image/upload/v1796992011/montara/products/laowrb2kwcnjdoywrii0.png" },
+  ],
+  table: [
+    { slug: "himalayan-pink-salt-grinder-200g", name: "Himalayan Pink Salt Grinder 200g", image: "https://res.cloudinary.com/dxalawaqk/image/upload/v1796990773/montara/products/nvcnk2uwonof3al74ovq.png" },
+    { slug: "himalayan-salt-cooking-plate", name: "Himalayan Salt Cooking Plate", image: "https://res.cloudinary.com/dxalawaqk/image/upload/v1796991114/montara/products/fxvgmyt3eft3nez56deh.png" },
+    { slug: "himalayan-pink-salt-premium-gift-jar", name: "Himalayan Pink Salt Premium Gift Jar", image: "https://res.cloudinary.com/dxalawaqk/image/upload/v1796990911/montara/products/svbh3b342e8el91dbbj7.png" },
+  ],
+  home: [
+    { slug: "montara-luxury-wellness-box", name: "MONTARA Luxury Wellness Box", image: "https://res.cloudinary.com/dxalawaqk/image/upload/v1796990467/montara/products/phdlomkuf6mrixiea9mz.png" },
+    { slug: "himalayan-salt-candle-holder", name: "Himalayan Salt Candle Holder", image: "https://res.cloudinary.com/dxalawaqk/image/upload/v1796992047/montara/products/czqpuvmvjqhlvo9rz4b3.png" },
+    { slug: "himalayan-salt-bowl", name: "Himalayan Salt Bowl", image: "https://res.cloudinary.com/dxalawaqk/image/upload/v1796991254/montara/products/jutpig7k5gzda2hta1gv.png" },
+  ],
+};
+
 function HeroObjects({ chapter }: { chapter: Chapter }) {
   const { t, name } = useApp();
+
+  const showpieces = CHAPTER_SHOWPIECES[chapter.id];
+  if (showpieces) {
+    return (
+      <>
+        {showpieces.map((p, i) => (
+          <Link key={p.slug} href={`/product/${p.slug}`} className={`hero-showpiece showpiece-${i}`} aria-label={t("探索 ", "Explore ") + p.name}>
+            <span className="hero-plinth" aria-hidden="true" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="hero-product" src={resolveAdminProductImage(p.image)} alt={p.name} loading="eager" />
+            <span className="hero-product-marker">
+              <Icon id="plus" />
+              <span>{p.name}</span>
+            </span>
+          </Link>
+        ))}
+      </>
+    );
+  }
 
   if (chapter.id === "spaces") {
     const material = findProduct(51)!;
@@ -96,29 +134,7 @@ function HeroObjects({ chapter }: { chapter: Chapter }) {
     );
   }
 
-  return (
-    <>
-      {chapter.ids.map((id, i) => {
-        const p = findProduct(id);
-        if (!p) return null;
-        return (
-          <Link
-            key={id}
-            href={productPath(p)}
-            className={`hero-showpiece showpiece-${i}`}
-            aria-label={t("探索 ", "Explore ") + name(p)}
-          >
-            <span className="hero-plinth" aria-hidden="true" />
-            <img className="hero-product" data-product-image={p.id} src={`/assets/${p.asset}.webp`} alt={name(p)} loading="eager" />
-            <span className="hero-product-marker">
-              <Icon id="plus" />
-              <span>{name(p)}</span>
-            </span>
-          </Link>
-        );
-      })}
-    </>
-  );
+  return null;
 }
 
 export function HouseHero() {
